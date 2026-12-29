@@ -1,0 +1,4 @@
+SQLAlchemy>=2.0,<3
+asyncpg>=0.29
+pgvector>=0.3
+sentence-transformers>=3.0
