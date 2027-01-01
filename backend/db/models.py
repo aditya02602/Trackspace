@@ -53,7 +53,9 @@ class Requirement(Base):
     __tablename__ = "requirements"
     id: Mapped[int] = mapped_column(primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
-    requirement_code: Mapped[str] = mapped_column(String(60), unique=True)
+    document_version_id: Mapped[int] = mapped_column(ForeignKey("document_versions.id"))
+    requirement_code: Mapped[str] = mapped_column(String(60))
+    __table_args__ = (UniqueConstraint("document_version_id", "requirement_code"),)
     stage: Mapped[str] = mapped_column(String(10))  # URS, FRS, DSD
     text: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30), default="DRAFT")
@@ -89,6 +91,7 @@ class Approval(Base):
     reviewer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     decision: Mapped[str] = mapped_column(String(20))
     comment: Mapped[str] = mapped_column(Text, default="")
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class RequirementLink(Base):
@@ -133,6 +136,13 @@ class KnowledgeDocument(Base):
     module: Mapped[str] = mapped_column(String(60))
     version: Mapped[str] = mapped_column(String(20), default="1.0")
     synthetic: Mapped[bool] = mapped_column(Boolean, default=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id"), nullable=True
+    )
+    # Reference URLs are contextual provenance, not claims of compliance or source quotations.
+    regulatory_basis: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    embedding_model: Mapped[str] = mapped_column(String(150))
+    embedding_normalized: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class KnowledgeChunk(Base):
@@ -140,6 +150,7 @@ class KnowledgeChunk(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("knowledge_documents.id"))
     chunk_index: Mapped[int] = mapped_column(Integer)
+    section_title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
     __table_args__ = (UniqueConstraint("document_id", "chunk_index"),)

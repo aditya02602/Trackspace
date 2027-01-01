@@ -10,7 +10,7 @@ class LLMConfig:
     api_key: str
     model: str
     temperature: float = 0.0
-    max_tokens: int = 4096
+    max_tokens: int = 16384
 
 
 def get_llm_config(doc_type: str) -> LLMConfig:

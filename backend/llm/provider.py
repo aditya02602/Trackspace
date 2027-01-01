@@ -1,8 +1,8 @@
 from langchain_groq import ChatGroq
 
 from .config import get_llm_config
-from logs.exceptions import ConfigurationError
-from logs.logging_config import setup_logger
+from ..logs.exceptions import ConfigurationError
+from ..logs.logging_config import setup_logger
 
 logger = setup_logger()
 
