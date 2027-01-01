@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:trackspace:schemas:dsd:1.0.0",
+  "title": "TRACKSPACE — Design Specification Document Draft",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "doc_type": {
+      "type": "string",
+      "const": "DSD"
+    },
+    "project_code": {
+      "type": "string",
+      "maxLength": 30,
+      "pattern": "^[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+      "not": {
+        "pattern": "\\s"
+      },
+      "description": "Existing projects.code supplied by the application; e.g. QMS-01."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S",
+      "description": "Document title, aligned with documents.title."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Target document version, assigned by the application; aligned with document_versions.version."
+    },
+    "status": {
+      "type": "string",
+      "const": "DRAFT",
+      "description": "This is a generated draft. Approval and other lifecycle transitions are controlled by the application, not the generator."
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "upstream_document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "doc_type": {
+          "type": "string",
+          "const": "FRS"
+        },
+        "document_version_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Existing document_versions.id of the approved upstream baseline; supplied by the application."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Version number of the same pinned upstream document."
+        }
+      },
+      "required": [
+        "doc_type",
+        "document_version_id",
+        "version"
+      ],
+      "description": "Version-specific upstream baseline. The application must confirm its project, approval status and identity."
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Generated requirements. Requirement codes must be unique within this document version; enforce code uniqueness separately from JSON Schema object uniqueness."
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gap"
+      },
+      "minItems": 0,
+      "uniqueItems": true,
+      "description": "Known missing coverage, ambiguity, contradictions or evidence gaps. Empty means no gap was reported, not proof of completeness."
+    }
+  },
+  "required": [
+    "doc_type",
+    "project_code",
+    "title",
+    "version",
+    "status",
+    "scope",
+    "upstream_document",
+    "requirements",
+    "gaps"
+  ],
+  "description": "Generation and structural validation contract for DSD draft documents. Schema version 1.0.0; payload version refers to the database document version. The application supplies project/version identifiers. Validate reference existence, uniqueness by code, exact upstream version and approval, coverage, evidence and semantics separately.",
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "in_scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Business capabilities or scope covered by this document."
+        },
+        "out_of_scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true,
+          "description": "Explicit exclusions. Empty if none are established."
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true,
+          "description": "Known constraints from accepted input or the upstream baseline. Do not invent constraints."
+        }
+      },
+      "required": [
+        "in_scope",
+        "out_of_scope",
+        "constraints"
+      ],
+      "description": "Boundaries of the specification."
+    },
+    "source": {
+      "description": "Verified evidence candidate, not a claim of regulatory compliance. Use only input excerpts or retrieved chunk identifiers supplied to the agent. Runtime validation must confirm identity, access and excerpt accuracy.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_type": {
+              "type": "string",
+              "const": "PROJECT_INPUT"
+            },
+            "excerpt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "description": "Exact supporting excerpt from the supplied project description or elicited user input."
+            }
+          },
+          "required": [
+            "source_type",
+            "excerpt"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_type": {
+              "type": "string",
+              "const": "KNOWLEDGE_CHUNK"
+            },
+            "knowledge_document_id": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Existing knowledge_documents.id returned by retrieval."
+            },
+            "knowledge_chunk_id": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Existing knowledge_chunks.id returned by retrieval."
+            },
+            "excerpt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "description": "Exact supporting excerpt from this retrieved chunk."
+            }
+          },
+          "required": [
+            "source_type",
+            "knowledge_document_id",
+            "knowledge_chunk_id",
+            "excerpt"
+          ]
+        }
+      ]
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "TEST",
+            "INSPECTION",
+            "DEMONSTRATION",
+            "ANALYSIS"
+          ],
+          "description": "Primary planned verification method, not a claim that verification has passed."
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Observable, specific pass conditions for this requirement. At least one criterion is required."
+        }
+      },
+      "required": [
+        "method",
+        "acceptance_criteria"
+      ],
+      "description": "Planned verification of an individual requirement."
+    },
+    "gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "MISSING",
+            "AMBIGUOUS",
+            "CONFLICT",
+            "UNSUPPORTED"
+          ],
+          "description": "MISSING: absent requirement or coverage; AMBIGUOUS: insufficient detail; CONFLICT: contradictory requirements; UNSUPPORTED: insufficient evidence."
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "BLOCKER",
+            "WARNING"
+          ],
+          "description": "BLOCKER requires resolution before approval; WARNING requires human review."
+        },
+        "related_requirement_codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^(?:DSD|FRS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3,}$",
+            "not": {
+              "pattern": "\\s"
+            },
+            "description": "Current-stage or immediate upstream requirement code."
+          },
+          "minItems": 0,
+          "uniqueItems": true,
+          "description": "Affected codes; use an empty array for a document-level issue without an existing requirement."
+        },
+        "issue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S",
+          "description": "Explain the observed gap, not a fabricated finding."
+        },
+        "recommended_action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "\\S",
+          "description": "Describe how to resolve the gap or what clarification is needed."
+        }
+      },
+      "required": [
+        "category",
+        "severity",
+        "related_requirement_codes",
+        "issue",
+        "recommended_action"
+      ],
+      "description": "A proposed validation finding for human or validator review."
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirement_code": {
+          "type": "string",
+          "maxLength": 60,
+          "pattern": "^DSD-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3,}$",
+          "not": {
+            "pattern": "\\s"
+          },
+          "description": "DSD-<PROJECT_CODE>-<NUMBER>; e.g. DSD-QMS-01-001. Keep code stable across document revisions where the requirement identity is unchanged."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S",
+          "description": "One atomic, verifiable technical design requirement that realizes the functional specification."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "ARCHITECTURE",
+            "COMPONENT",
+            "DATA",
+            "DATA_INTEGRITY",
+            "SECURITY",
+            "COMPLIANCE",
+            "INTEGRATION",
+            "PERFORMANCE",
+            "RELIABILITY",
+            "DEPLOYMENT",
+            "OBSERVABILITY",
+            "OTHER"
+          ],
+          "description": "Primary classification for this requirement."
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "M",
+            "D"
+          ],
+          "description": "M = mandatory; D = desirable. Downstream priority must respect the upstream obligation."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "\\S",
+          "description": "Explain why this requirement is needed and avoid unsupported claims."
+        },
+        "parent_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^FRS-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3,}$",
+            "not": {
+              "pattern": "\\s"
+            },
+            "description": "Stable FRS requirement code in the pinned upstream version."
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "One or more explicit FRS requirements from which this requirement derives."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "minItems": 0,
+          "uniqueItems": true,
+          "description": "Supporting project-input or knowledge-chunk citations. Upstream traceability is recorded separately in parent_ids. Use an empty array when evidence is absent rather than inventing citations."
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true,
+          "description": "Explicit, unverified assumptions needing review; empty if none. Assumptions are not established facts."
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "design": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "components": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Components, services or modules implementing this requirement."
+            },
+            "implementation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Concrete design decision or implementation approach, not a claim of completed implementation."
+            },
+            "interfaces": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true,
+              "description": "Relevant interfaces, API contracts, or integration points."
+            },
+            "data_entities": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true,
+              "description": "Relevant data entities, fields, storage or data lifecycle details."
+            },
+            "constraints": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true,
+              "description": "Technical constraints and design invariants."
+            },
+            "failure_handling": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true,
+              "description": "Failure handling, rollback, retries, or safe recovery behavior."
+            }
+          },
+          "required": [
+            "components",
+            "implementation",
+            "interfaces",
+            "data_entities",
+            "constraints",
+            "failure_handling"
+          ],
+          "description": "Technical design details; leave legitimately inapplicable lists empty."
+        }
+      },
+      "required": [
+        "requirement_code",
+        "text",
+        "category",
+        "priority",
+        "rationale",
+        "parent_ids",
+        "sources",
+        "assumptions",
+        "verification",
+        "design"
+      ],
+      "description": "One DSD requirement."
+    }
+  }
+}
